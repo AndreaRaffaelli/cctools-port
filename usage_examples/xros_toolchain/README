@@ -1,0 +1,45 @@
+PREREQUISITES:
+See cctools/ld64 README + libssl-dev, git, bash, cmake
+--------------------------------------------------------------------------------
+USAGE:
+Please ensure you have read and understood the Xcode license terms before
+building this toolchain: https://www.apple.com/legal/sla/docs/xcode.pdf.
+[LLVM_DSYMUTIL=llvm-dsymutil] ./build.sh /path/to/XROS.sdk.tar.* <target cpu>
+Target CPU should be arm64.
+This will build a visionOS toolchain prefixed with
+arm64-apple-darwin11-*
+You can then use arm64-apple-darwin11-clang / arm64-apple-darwin11-clang++
+to build your applications.
+---
+XROS_DEPLOYMENT_TARGET can be used to target specific visionOS versions.
+For example:
+export XROS_DEPLOYMENT_TARGET=1.0
+will target visionOS 1.0.
+Note: IPHONEOS_DEPLOYMENT_TARGET is also accepted as a legacy fallback.
+--------------------------------------------------------------------------------
+ISSUES:
+ISSUE: clang: warning: using sysroot for 'XROS' but targeting 'iPhone' [-Wincompatible-sysroot]
+SOLUTION: This warning is harmless. The toolchain uses an iOS deployment target
+flag internally for compatibility with the bundled ld64, which predates native
+visionOS platform support. Binaries are built correctly against the XROS SDK.
+To silence the warning, add -Wno-incompatible-sysroot to your CFLAGS.
+
+ISSUE: ld: -platform_version passed unknown platform name 'xros' (or 'visionos')
+SOLUTION: The bundled ld64 does not know the visionOS platform name. The wrapper
+falls back to -miphoneos-version-min= for linker compatibility. This is expected.
+--------------------------------------------------------------------------------
+PACKAGING THE SDK:
+Ensure you have read and understood the Xcode license terms before continuing.
+=> https://www.apple.com/legal/sla/docs/xcode.pdf
+Packaging the XROS SDK requires a Mac with Xcode that includes visionOS support
+(Xcode 15 or later).
+Download Xcode and extract its content. Then issue the following commands:
+SDK=$(ls -l Xcode.app/Contents/Developer/Platforms/XROS.platform/Developer/SDKs | grep " -> XROS.sdk" | head -n1 | awk '{print $9}')
+cp -r Xcode.app/Contents/Developer/Platforms/XROS.platform/Developer/SDKs/XROS.sdk /tmp/$SDK 1>/dev/null
+cp -r Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/include/c++/v1 /tmp/$SDK/usr/include/c++ 1>/dev/null
+pushd /tmp
+tar -cvJf $SDK.tar.xz $SDK
+rm -rf $SDK
+mv $SDK.tar.xz ~
+popd
+The SDK should be now in your home directory.
